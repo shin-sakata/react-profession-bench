@@ -1,0 +1,236 @@
+[
+  {
+    "spec": "001-event-registration-form",
+    "model": "gemini-4-hydrogen-xhigh",
+    "timestamp": "2026-11-25T15:14:29.772Z",
+    "compiles": true,
+    "weighted_score": 90,
+    "categories": {
+      "state_architecture": 5,
+      "effect_hygiene": 5,
+      "component_design": 4,
+      "typescript_quality": 5,
+      "performance_awareness": 3,
+      "accessibility_semantics": 4
+    },
+    "error": null,
+    "impl_cli": "agy/1.5.15",
+    "eval_cli": "claude/2.1.331"
+  },
+  {
+    "spec": "002-data-dashboard",
+    "model": "gemini-4-hydrogen-xhigh",
+    "timestamp": "2026-11-25T15:22:05.076Z",
+    "compiles": true,
+    "weighted_score": 93,
+    "categories": {
+      "state_architecture": 5,
+      "effect_hygiene": 5,
+      "component_design": 4,
+      "typescript_quality": 5,
+      "performance_awareness": 5,
+      "accessibility_semantics": 4
+    },
+    "error": null,
+    "impl_cli": "agy/1.5.15",
+    "eval_cli": "claude/2.1.331"
+  },
+  {
+    "spec": "003-quiz-builder",
+    "model": "gemini-4-hydrogen-xhigh",
+    "timestamp": "2026-11-25T15:27:23.526Z",
+    "compiles": true,
+    "weighted_score": 76,
+    "categories": {
+      "state_architecture": 5,
+      "effect_hygiene": 5,
+      "component_design": 3,
+      "typescript_quality": 4,
+      "performance_awareness": 4,
+      "accessibility_semantics": 3
+    },
+    "error": null,
+    "impl_cli": "agy/1.5.15",
+    "eval_cli": "claude/2.1.331"
+  },
+  {
+    "spec": "004-user-profile-browser",
+    "model": "gemini-4-hydrogen-xhigh",
+    "timestamp": "2026-11-25T15:35:21.418Z",
+    "compiles": true,
+    "weighted_score": 78,
+    "categories": {
+      "state_architecture": 4,
+      "effect_hygiene": 3,
+      "component_design": 4,
+      "typescript_quality": 5,
+      "performance_awareness": 3,
+      "accessibility_semantics": 5
+    },
+    "error": null,
+    "impl_cli": "agy/1.5.15",
+    "eval_cli": "claude/2.1.331"
+  },
+  {
+    "spec": "005-system-status-dashboard",
+    "model": "gemini-4-hydrogen-xhigh",
+    "timestamp": "2026-11-25T15:41:26.940Z",
+    "compiles": true,
+    "weighted_score": 85,
+    "categories": {
+      "state_architecture": 5,
+      "effect_hygiene": 5,
+      "component_design": 4,
+      "typescript_quality": 5,
+      "performance_awareness": 5,
+      "accessibility_semantics": 4
+    },
+    "error": null,
+    "impl_cli": "agy/1.5.15",
+    "eval_cli": "claude/2.1.331"
+  },
+  {
+    "spec": "006-notification-activity-feed",
+    "model": "gemini-4-hydrogen-xhigh",
+    "timestamp": "2026-11-25T15:47:12.585Z",
+    "compiles": true,
+    "weighted_score": 65,
+    "categories": {
+      "state_architecture": 4,
+      "effect_hygiene": 3,
+      "component_design": 3,
+      "typescript_quality": 5,
+      "performance_awareness": 3,
+      "accessibility_semantics": 4
+    },
+    "error": null,
+    "impl_cli": "agy/1.5.15",
+    "eval_cli": "claude/2.1.331"
+  },
+  {
+    "spec": "007-sns-feed",
+    "model": "gemini-4-hydrogen-xhigh",
+    "timestamp": "2026-11-25T15:58:45.464Z",
+    "compiles": true,
+    "weighted_score": 81,
+    "categories": {
+      "state_architecture": 4,
+      "effect_hygiene": 3,
+      "component_design": 4,
+      "typescript_quality": 5,
+      "performance_awareness": 4,
+      "accessibility_semantics": 5
+    },
+    "error": null,
+    "impl_cli": "agy/1.5.15",
+    "eval_cli": "claude/2.1.331"
+  },
+  {
+    "spec": "008-form-actions",
+    "model": "gemini-4-hydrogen-xhigh",
+    "timestamp": "2026-11-25T16:07:38.752Z",
+    "compiles": false,
+    "weighted_score": 74,
+    "categories": {
+      "state_architecture": 4,
+      "effect_hygiene": 3,
+      "component_design": 4,
+      "typescript_quality": 4,
+      "performance_awareness": 3,
+      "accessibility_semantics": 4
+    },
+    "error": null,
+    "impl_cli": "agy/1.5.15",
+    "eval_cli": "claude/2.1.331"
+  },
+  {
+    "spec": "009-reusable-components",
+    "model": "gemini-4-hydrogen-xhigh",
+    "timestamp": "2026-11-25T16:13:28.490Z",
+    "compiles": true,
+    "weighted_score": 90,
+    "categories": {
+      "state_architecture": 5,
+      "effect_hygiene": 5,
+      "component_design": 4,
+      "typescript_quality": 5,
+      "performance_awareness": 4,
+      "accessibility_semantics": 4
+    },
+    "error": null,
+    "impl_cli": "agy/1.5.15",
+    "eval_cli": "claude/2.1.331"
+  },
+  {
+    "spec": "010-tree-file-explorer",
+    "model": "gemini-4-hydrogen-xhigh",
+    "timestamp": "2026-11-25T16:20:33.472Z",
+    "compiles": true,
+    "weighted_score": 67,
+    "categories": {
+      "state_architecture": 5,
+      "effect_hygiene": 4,
+      "component_design": 3,
+      "typescript_quality": 3,
+      "performance_awareness": 3,
+      "accessibility_semantics": 3
+    },
+    "error": null,
+    "impl_cli": "agy/1.5.15",
+    "eval_cli": "claude/2.1.331"
+  },
+  {
+    "spec": "011-tooltip-popover",
+    "model": "gemini-4-hydrogen-xhigh",
+    "timestamp": "2026-11-25T16:28:11.585Z",
+    "compiles": true,
+    "weighted_score": 81,
+    "categories": {
+      "state_architecture": 5,
+      "effect_hygiene": 3,
+      "component_design": 4,
+      "typescript_quality": 5,
+      "performance_awareness": 4,
+      "accessibility_semantics": 4
+    },
+    "error": null,
+    "impl_cli": "agy/1.5.15",
+    "eval_cli": "claude/2.1.331"
+  },
+  {
+    "spec": "012-multi-tab-editor",
+    "model": "gemini-4-hydrogen-xhigh",
+    "timestamp": "2026-11-25T16:36:15.614Z",
+    "compiles": true,
+    "weighted_score": 100,
+    "categories": {
+      "state_architecture": 5,
+      "effect_hygiene": 5,
+      "component_design": 5,
+      "typescript_quality": 5,
+      "performance_awareness": 5,
+      "accessibility_semantics": 5
+    },
+    "error": null,
+    "impl_cli": "agy/1.5.15",
+    "eval_cli": "claude/2.1.331"
+  },
+  {
+    "spec": "013-settings-undo-redo",
+    "model": "gemini-4-hydrogen-xhigh",
+    "timestamp": "2026-11-25T16:43:11.051Z",
+    "compiles": true,
+    "weighted_score": 90,
+    "categories": {
+      "state_architecture": 4,
+      "effect_hygiene": 4,
+      "component_design": 5,
+      "typescript_quality": 5,
+      "performance_awareness": 4,
+      "accessibility_semantics": 5
+    },
+    "error": null,
+    "impl_cli": "agy/1.5.15",
+    "eval_cli": "claude/2.1.331"
+  }
+]
