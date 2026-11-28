@@ -1,11 +1,12 @@
 import { spawn, execFileSync as nodeExecFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 // --- Configuration ---
 
 const ROOT = resolve(import.meta.dirname, "..");
+const REAL_HOME = process.env.BENCH_REAL_HOME || process.env.HOME || homedir();
 const SPECS_DIR = join(ROOT, "specs");
 const SCAFFOLD_DIR = join(ROOT, "scaffold");
 const EVALUATION_DIR = join(ROOT, "evaluation");
@@ -34,15 +35,15 @@ function budgetForSpec(spec: ModelSpec): string {
 
 // --- Model Registry ---
 
-type CliBackend = "claude" | "copilot" | "codex";
+type CliBackend = "claude" | "copilot" | "codex" | "agy";
 // Reasoning-effort tiers. claude passes this via --effort; codex via the
-// `model_reasoning_effort` config key. Both CLIs share this vocabulary.
+// `model_reasoning_effort` config key; agy via --effort.
 type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 
 interface ModelSpec {
   backend: CliBackend;
   modelArg: string; // value passed to --model
-  effort?: Effort; // claude/codex: reasoning-effort tier
+  effort?: Effort; // claude/codex/agy: reasoning-effort tier
 }
 
 const MODEL_REGISTRY: Record<string, ModelSpec> = {
@@ -132,6 +133,24 @@ const MODEL_REGISTRY: Record<string, ModelSpec> = {
   // Measured on 0.167.0, not Sol's 0.160.0, so same-CLI claims need a control.
   "gpt-6.1-terra-high": { backend: "codex", modelArg: "gpt-6.1-terra", effort: "high" },
   "gpt-6.1-terra-max":  { backend: "codex", modelArg: "gpt-6.1-terra", effort: "max" },
+  // Antigravity CLI (agy) models: Gemini 4 family + Orchestrator.
+  "gemini-4-hydrogen-low":    { backend: "agy", modelArg: "gemini-4-hydrogen-low",    effort: "low" },
+  "gemini-4-hydrogen-medium": { backend: "agy", modelArg: "gemini-4-hydrogen-medium", effort: "medium" },
+  "gemini-4-hydrogen-high":   { backend: "agy", modelArg: "gemini-4-hydrogen-high",   effort: "high" },
+  "gemini-4-hydrogen-xhigh":  { backend: "agy", modelArg: "gemini-4-hydrogen-xhigh",  effort: "xhigh" },
+  "gemini-4-neon-low":        { backend: "agy", modelArg: "gemini-4-neon-low",        effort: "low" },
+  "gemini-4-neon-medium":     { backend: "agy", modelArg: "gemini-4-neon-medium",     effort: "medium" },
+  "gemini-4-neon-high":       { backend: "agy", modelArg: "gemini-4-neon-high",       effort: "high" },
+  "gemini-4-neon-xhigh":      { backend: "agy", modelArg: "gemini-4-neon-xhigh",      effort: "xhigh" },
+  "gemini-4-carbon-low":      { backend: "agy", modelArg: "gemini-4-carbon-low",      effort: "low" },
+  "gemini-4-carbon-medium":   { backend: "agy", modelArg: "gemini-4-carbon-medium",   effort: "medium" },
+  "gemini-4-carbon-high":     { backend: "agy", modelArg: "gemini-4-carbon-high",     effort: "high" },
+  "orchestrator-neon":        { backend: "agy", modelArg: "gemini-pro-orchestrator-neon" },
+  "orchestrator-carbon":      { backend: "agy", modelArg: "gemini-pro-orchestrator" },
+  "gemini-4-argon-low":       { backend: "agy", modelArg: "gemini-4-argon-low",       effort: "low" },
+  "gemini-4-argon-medium":    { backend: "agy", modelArg: "gemini-4-argon-medium",    effort: "medium" },
+  "gemini-4-argon-high":      { backend: "agy", modelArg: "gemini-4-argon-high",      effort: "high" },
+  "orchestrator-argon":       { backend: "agy", modelArg: "gemini-pro-orchestrator-argon" },
 };
 
 const DEFAULT_MODELS = ["sonnet", "opus", "haiku"];
@@ -160,6 +179,7 @@ function getImplementationArgs(spec: ModelSpec): string[] {
         "--permission-mode", "bypassPermissions",
         "--max-budget-usd", budgetForSpec(spec),
         "--no-session-persistence",
+        "--setting-sources", "",
         "--allowedTools", "Read", "Write", "Edit", "Bash", "Glob", "Grep",
       ];
       if (spec.effort) args.push("--effort", spec.effort);
@@ -189,6 +209,19 @@ function getImplementationArgs(spec: ModelSpec): string[] {
       if (spec.effort) args.push("-c", `model_reasoning_effort="${spec.effort}"`);
       return args;
     }
+    case "agy": {
+      // `agy` runs headless via stream-json stdin/stdout because --print takes
+      // its prompt from the flag value rather than stdin.
+      const args = [
+        "--input-format", "stream-json",
+        "--output-format", "stream-json",
+        "--model", spec.modelArg,
+        "--dangerously-skip-permissions",
+        "--disable-slash-commands",
+      ];
+      if (spec.effort) args.push("--effort", spec.effort);
+      return args;
+    }
   }
 }
 
@@ -200,6 +233,7 @@ function getEvaluationArgs(spec: ModelSpec): string[] {
         "--model", spec.modelArg,
         "--max-budget-usd", "1",
         "--no-session-persistence",
+        "--setting-sources", "",
         "--tools", "",
       ];
     case "copilot":
@@ -219,6 +253,16 @@ function getEvaluationArgs(spec: ModelSpec): string[] {
         "--ephemeral",
         "--color", "never",
       ];
+    case "agy": {
+      const args = [
+        "--input-format", "stream-json",
+        "--output-format", "stream-json",
+        "--model", spec.modelArg,
+        "--disable-slash-commands",
+      ];
+      if (spec.effort) args.push("--effort", spec.effort);
+      return args;
+    }
   }
 }
 
@@ -346,11 +390,115 @@ function archiveRun(workDir: string, archiveDir: string): void {
   }
 }
 
+const AGY_AUTH_FILES = [
+  "antigravity-oauth-token",
+  "antigravity_state.pbtxt",
+  "installation_id",
+];
+
+function prepareAgyHome(targetHome: string): NodeJS.ProcessEnv {
+  const realAgyDir = join(REAL_HOME, ".gemini", "antigravity-cli");
+  const targetAgyDir = join(targetHome, ".gemini", "antigravity-cli");
+  mkdirSync(targetAgyDir, { recursive: true });
+  for (const file of AGY_AUTH_FILES) {
+    const src = join(realAgyDir, file);
+    const dst = join(targetAgyDir, file);
+    if (!existsSync(src)) continue;
+    let dstExists = false;
+    try {
+      lstatSync(dst);
+      dstExists = true;
+    } catch {
+      dstExists = false;
+    }
+    if (!dstExists) {
+      symlinkSync(src, dst);
+    }
+  }
+  return {
+    ...process.env,
+    BENCH_REAL_HOME: REAL_HOME,
+    HOME: targetHome,
+  };
+}
+
+function prepareClaudeHome(): NodeJS.ProcessEnv | undefined {
+  const claudeHome = process.env.BENCH_CLAUDE_HOME;
+  if (!claudeHome) return undefined;
+  mkdirSync(join(claudeHome, ".claude"), { recursive: true });
+  return {
+    ...process.env,
+    BENCH_REAL_HOME: REAL_HOME,
+    HOME: claudeHome,
+    CLAUDE_CONFIG_DIR: join(claudeHome, ".claude"),
+  };
+}
+
+function envForBackend(
+  backend: CliBackend,
+  purpose: "impl" | "eval" | "probe",
+  workDir?: string,
+): NodeJS.ProcessEnv | undefined {
+  if (backend === "agy") {
+    const targetHome = purpose === "impl" && workDir
+      ? `${workDir}_agyhome`
+      : join(SANDBOX_ROOT, "agy-probe-home");
+    return prepareAgyHome(targetHome);
+  }
+  if (backend === "claude") {
+    return prepareClaudeHome();
+  }
+  return undefined;
+}
+
+function formatStdin(backend: CliBackend, prompt: string): string {
+  if (backend === "agy") {
+    return `${JSON.stringify({ event: "user", message: { content: prompt } })}\n`;
+  }
+  return prompt;
+}
+
+interface AgyStreamEvent {
+  event?: string;
+  result?: {
+    status?: string;
+    response?: string;
+    error?: string;
+  };
+}
+
+function unwrapAgyStreamOutput(stdout: string, stderr: string, cmdDesc: string): string {
+  let resultEvent: AgyStreamEvent["result"] | null = null;
+  for (const line of stdout.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    try {
+      const ev = JSON.parse(trimmed) as AgyStreamEvent;
+      if (ev.event === "result" && ev.result) {
+        resultEvent = ev.result;
+      }
+    } catch {
+      // Ignore non-JSON lines if any diagnostic output appears on stdout.
+    }
+  }
+  if (!resultEvent || resultEvent.status !== "SUCCESS") {
+    throw makeExecError(
+      `${cmdDesc} reported status ${resultEvent?.status ?? "missing"}`,
+      resultEvent?.error ?? stdout,
+      stderr,
+      1,
+    );
+  }
+  return String(resultEvent.response ?? "");
+}
+
 function cleanupWorkDir(workDir: string): void {
-  try {
-    rmSync(workDir, { recursive: true, force: true });
-  } catch (e) {
-    log(`  Warning: could not remove ${workDir}: ${e instanceof Error ? e.message : String(e)}`);
+  for (const dir of [workDir, `${workDir}_agyhome`]) {
+    try {
+      rmSync(dir, { recursive: true, force: true });
+    } catch (e) {
+      log(`  Warning: could not remove ${dir}: ${e instanceof Error ? e.message : String(e)}`);
+    }
   }
 }
 
@@ -375,12 +523,13 @@ function makeExecError(message: string, stdout: string, stderr: string, code: nu
 function exec(
   cmd: string,
   args: string[],
-  opts: { cwd?: string; timeout?: number; stdin?: string } = {},
+  opts: { cwd?: string; timeout?: number; stdin?: string; env?: NodeJS.ProcessEnv } = {},
 ): Promise<{ stdout: string; stderr: string }> {
-  const { cwd, timeout = 300_000, stdin } = opts;
+  const { cwd, timeout = 300_000, stdin, env } = opts;
   return new Promise((resolve, reject) => {
     const child = spawn(cmd, args, {
       cwd,
+      env,
       stdio: ["pipe", "pipe", "pipe"],
     });
 
@@ -453,10 +602,10 @@ interface FailureInfo {
 // logged the wrong kind. The bare clock time is deliberately not parsed as a
 // reset moment: it carries no date, and waitForReset(null) polls the account and
 // wakes the moment the window is actually back, which beats guessing a day.
-const RATE_LIMIT_MARKERS = /usage limit reached|hit your usage limit|rate.?limit|too many requests|\b429\b|\b529\b|overloaded|limit will reset|please wait and retry/i;
+const RATE_LIMIT_MARKERS = /usage limit reached|hit your usage limit|rate.?limit|too many requests|\b429\b|\b529\b|overloaded|limit will reset|please wait and retry|resource_exhausted|quota exceeded|exhausted.*quota|capacity exhausted/i;
 // Not worth waiting on — these need human action, so retrying after a sleep
 // would just burn another window.
-const FATAL_MARKERS = /credit balance (?:is )?too low|invalid api key|please run \/login|oauth token (?:expired|revoked)|not logged in|authentication failed/i;
+const FATAL_MARKERS = /credit balance (?:is )?too low|invalid api key|please run \/login|oauth token (?:expired|revoked)|not logged in|authentication failed|authentication required/i;
 // The CLI hit its --max-budget-usd cap mid-run and exited non-zero (message
 // "Error: Exceeded USD budget (N)" on stdout). Deterministic for a given
 // budget+spec+effort: neither a transient retry nor a usage-limit wait helps —
@@ -568,8 +717,8 @@ async function cheapProbe(spec: ModelSpec): Promise<string> {
     case "claude": {
       const { stdout } = await exec("claude", [
         "--print", "--model", spec.modelArg,
-        "--max-budget-usd", "1", "--no-session-persistence", "--tools", "",
-      ], { timeout: 120_000, stdin: prompt });
+        "--max-budget-usd", "1", "--no-session-persistence", "--setting-sources", "", "--tools", "",
+      ], { timeout: 120_000, stdin: prompt, env: envForBackend("claude", "probe") });
       return stdout.trim();
     }
     case "codex": {
@@ -585,6 +734,14 @@ async function cheapProbe(spec: ModelSpec): Promise<string> {
         "--model", spec.modelArg, "--allow-all",
       ], { timeout: 120_000, stdin: prompt });
       return stdout.trim();
+    }
+    case "agy": {
+      const { stdout, stderr } = await exec("agy", getEvaluationArgs(spec), {
+        timeout: 120_000,
+        stdin: formatStdin("agy", prompt),
+        env: envForBackend("agy", "probe"),
+      });
+      return unwrapAgyStreamOutput(stdout, stderr, `agy ${spec.modelArg}`).trim();
     }
   }
 }
@@ -723,12 +880,15 @@ function startKeepAwake(): () => void {
 // variable visible from here on.
 const CLI_VERSIONS = new Map<string, string>();
 
-async function readCliVersion(backend: string): Promise<string> {
+async function readCliVersion(backend: CliBackend): Promise<string> {
   const cached = CLI_VERSIONS.get(backend);
   if (cached) return cached;
   let version = "unknown";
   try {
-    const { stdout } = await exec(backend, ["--version"], { timeout: 20_000 });
+    const { stdout } = await exec(backend, ["--version"], {
+      timeout: 20_000,
+      env: envForBackend(backend, "probe"),
+    });
     // Each CLI formats this differently ("2.1.294 (Claude Code)", "codex-cli
     // 0.160.0", "GitHub Copilot CLI 1.0.12."), so take the first version-looking
     // token rather than trying to parse three shapes.
@@ -850,9 +1010,15 @@ async function runImplementation(specId: string, model: string, workDir: string)
     // wrong thing. Comparability is unaffected: no run in 819 scored rows had
     // ever hit 45 min, so no past score was shaped by the old value. Third
     // such bump (67840c0 -> 30 min, 521575a -> 45 min).
-    await exec(modelSpec.backend, getImplementationArgs(modelSpec), {
-      cwd: workDir, timeout: 5_400_000, stdin: prompt,
+    const { stdout, stderr } = await exec(modelSpec.backend, getImplementationArgs(modelSpec), {
+      cwd: workDir,
+      timeout: 5_400_000,
+      stdin: formatStdin(modelSpec.backend, prompt),
+      env: envForBackend(modelSpec.backend, "impl", workDir),
     });
+    if (modelSpec.backend === "agy") {
+      unwrapAgyStreamOutput(stdout, stderr, `agy ${modelSpec.modelArg}`);
+    }
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     const failure = classifyFailure(e, prompt);
@@ -1014,9 +1180,13 @@ async function runEvaluation(
   let stdout: string;
   try {
     const result = await exec(evalSpec.backend, getEvaluationArgs(evalSpec), {
-      timeout: 300_000, stdin: prompt,
+      timeout: 300_000,
+      stdin: formatStdin(evalSpec.backend, prompt),
+      env: envForBackend(evalSpec.backend, "eval"),
     });
-    stdout = result.stdout;
+    stdout = evalSpec.backend === "agy"
+      ? unwrapAgyStreamOutput(result.stdout, result.stderr, `agy ${evalSpec.modelArg}`)
+      : result.stdout;
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     const failure = classifyFailure(e, prompt);
@@ -1117,7 +1287,7 @@ Options:
   --help               Show this help.
 
 Available models:
-  ${Object.entries(MODEL_REGISTRY).map(([name, spec]) => `${name.padEnd(20)} (${spec.backend})`).join("\n  ")}
+  ${Object.entries(MODEL_REGISTRY).map(([name, spec]) => `${name.padEnd(26)} (${spec.backend})`).join("\n  ")}
 
 Examples:
   node runner/run.ts
